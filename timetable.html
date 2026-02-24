@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BS CS Semester 6 — Timetable</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Cabinet+Grotesk:wght@400;500;700;800;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:     #0a0a0f;
+      --dark:   #111118;
+      --card:   #16161f;
+      --border: rgba(255,255,255,0.06);
+      --white:  #f0eee8;
+      --muted:  #52526a;
+      --dim:    #2a2a38;
+
+      /* Subject colors */
+      --toa:  #ff6b35;  --toa-bg:  rgba(255,107,53,0.10);
+      --dbms: #00d4aa;  --dbms-bg: rgba(0,212,170,0.10);
+      --dip:  #c77dff;  --dip-bg:  rgba(199,125,255,0.10);
+      --vp:   #ffd166;  --vp-bg:   rgba(255,209,102,0.10);
+      --tbw:  #06d6a0;  --tbw-bg:  rgba(6,214,160,0.10);
+      --isl:  #ef476f;  --isl-bg:  rgba(239,71,111,0.10);
+      --lime: #c6f135;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      font-family: 'Cabinet Grotesk', sans-serif;
+      color: var(--white);
+      min-height: 100vh;
+      padding: 0 0 80px;
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE ── */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 9999; mix-blend-mode: overlay;
+    }
+
+    /* ══════════════════ HEADER ══════════════════ */
+    header {
+      position: relative;
+      background: var(--dark);
+      border-bottom: 1px solid var(--border);
+      padding: 0 52px;
+      overflow: hidden;
+      animation: fadeDown 0.7s ease both;
+    }
+
+    @keyframes fadeDown {
+      from { opacity:0; transform:translateY(-24px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    /* big ghost text background */
+    header::before {
+      content: 'SEMESTER 6';
+      position: absolute;
+      right: -10px; top: 50%;
+      transform: translateY(-50%);
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 120px; letter-spacing: -0.02em;
+      color: rgba(255,255,255,0.025);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 36px 0;
+      gap: 32px;
+    }
+
+    .header-left {}
+
+    .header-eyebrow {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; font-weight: 500;
+      letter-spacing: 0.25em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 10px;
+    }
+
+    .header-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(42px, 7vw, 80px);
+      line-height: 0.88;
+      letter-spacing: 0.03em;
+    }
+
+    .header-title span {
+      color: var(--lime);
+    }
+
+    .header-meta {
+      display: flex; gap: 24px; margin-top: 16px; flex-wrap: wrap;
+    }
+
+    .meta-chip {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .meta-chip .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ── LEGEND ── */
+    .legend {
+      display: flex; flex-direction: column; gap: 8px;
+      align-items: flex-end;
+    }
+
+    .legend-item {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase;
+    }
+
+    .legend-swatch {
+      width: 28px; height: 3px; border-radius: 2px;
+    }
+
+    .legend-text { color: var(--muted); }
+
+    /* ══════════════════ MAIN TABLE AREA ══════════════════ */
+    .table-wrap {
+      padding: 40px 52px 0;
+      animation: fadeUp 0.8s ease 0.2s both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(30px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    /* ─ Day strip ─ */
+    .day-strip {
+      display: grid;
+      grid-template-columns: 88px repeat(5, 1fr);
+      gap: 3px;
+      margin-bottom: 3px;
+    }
+
+    .day-cell {
+      background: var(--card);
+      padding: 14px 16px;
+      text-align: center;
+    }
+
+    .day-cell.spacer { background: transparent; }
+
+    .day-name {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 22px; letter-spacing: 0.08em;
+      color: var(--white);
+    }
+
+    .day-abbr {
+      font-family: 'DM Mono', monospace;
+      font-size: 9px; letter-spacing: 0.2em;
+      color: var(--muted); text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    /* ─ Grid body ─ */
+    .timetable {
+      display: grid;
+      grid-template-columns: 88px repeat(5, 1fr);
+      gap: 3px;
+    }
+
+    /* time label */
+    .time-label {
+      background: var(--card);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 10px 6px;
+      border-right: 1px solid var(--border);
+    }
+
+    .time-start {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px; font-weight: 500;
+      color: var(--white);
+    }
+
+    .time-end {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* break row */
+    .break-row {
+      grid-column: 1 / -1;
+      background: transparent;
+      border-top: 1px dashed var(--dim);
+      border-bottom: 1px dashed var(--dim);
+      padding: 8px 16px;
+      display: flex; align-items: center; gap: 12px;
+    }
+
+    .break-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; letter-spacing: 0.2em;
+      text-transform: uppercase; color: var(--dim);
+    }
+
+    /* empty cell */
+    .cell-empty {
+      background: var(--card);
+      min-height: 90px;
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .cell-empty::after {
+      content: '—';
+      font-size: 18px; color: var(--dim);
+      font-family: 'DM Mono', monospace;
+    }
+
+    /* subject card */
+    .cell {
+      min-height: 90px;
+      position: relative;
+      padding: 16px 14px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      overflow: hidden;
+      cursor: default;
+      transition: transform 0.2s cubic-bezier(0.16,1,0.3,1),
+                  box-shadow 0.2s;
+    }
+
+    .cell:hover {
+      transform: translateY(-3px) scale(1.01);
+      z-index: 10;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+    }
+
+    /* big ghost subject code */
+    .cell-ghost {
+      position: absolute; right: -6px; bottom: -10px;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 56px; line-height: 1;
+      opacity: 0.08; letter-spacing: -0.02em;
+      pointer-events: none;
+      color: #fff;
+    }
+
+    .cell-code {
+      font-family: 'DM Mono', monospace;
+      font-size: 9px; font-weight: 500;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .cell-name {
+      font-size: 14px; font-weight: 800;
+      line-height: 1.2; color: #fff;
+    }
+
+    .cell-teacher {
+      font-size: 11px; font-weight: 500;
+      margin-top: 8px; opacity: 0.65;
+    }
+
+    .cell-type {
+      display: inline-block;
+      font-family: 'DM Mono', monospace;
+      font-size: 9px; font-weight: 500;
+      letter-spacing: 0.15em; text-transform: uppercase;
+      padding: 2px 8px; border-radius: 2px;
+      margin-top: 8px; width: fit-content;
+    }
+
+    /* Subject themes */
+    .toa  { background: var(--toa-bg);  border-left: 3px solid var(--toa);  }
+    .toa  .cell-code { color: var(--toa); }
+    .toa  .cell-type { background: rgba(255,107,53,0.15); color: var(--toa); }
+
+    .dbms { background: var(--dbms-bg); border-left: 3px solid var(--dbms); }
+    .dbms .cell-code { color: var(--dbms); }
+    .dbms .cell-type { background: rgba(0,212,170,0.12); color: var(--dbms); }
+
+    .dip  { background: var(--dip-bg);  border-left: 3px solid var(--dip);  }
+    .dip  .cell-code { color: var(--dip); }
+    .dip  .cell-type { background: rgba(199,125,255,0.12); color: var(--dip); }
+
+    .vp   { background: var(--vp-bg);   border-left: 3px solid var(--vp);   }
+    .vp   .cell-code { color: var(--vp); }
+    .vp   .cell-type { background: rgba(255,209,102,0.12); color: var(--vp); }
+
+    .tbw  { background: var(--tbw-bg);  border-left: 3px solid var(--tbw);  }
+    .tbw  .cell-code { color: var(--tbw); }
+    .tbw  .cell-type { background: rgba(6,214,160,0.12); color: var(--tbw); }
+
+    .isl  { background: var(--isl-bg);  border-left: 3px solid var(--isl);  }
+    .isl  .cell-code { color: var(--isl); }
+    .isl  .cell-type { background: rgba(239,71,111,0.12); color: var(--isl); }
+
+    /* ── LAB cells (taller) ── */
+    .cell.lab {
+      min-height: 188px; /* spans 2 slots visually */
+    }
+
+    /* ══════════════════ SUMMARY CARDS ══════════════════ */
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 3px;
+      padding: 40px 52px 0;
+      animation: fadeUp 0.8s ease 0.4s both;
+    }
+
+    .summary-card {
+      padding: 22px 18px;
+      position: relative; overflow: hidden;
+      transition: transform 0.25s;
+    }
+
+    .summary-card:hover { transform: translateY(-4px); }
+
+    .sc-code {
+      font-family: 'DM Mono', monospace;
+      font-size: 9px; letter-spacing: 0.2em;
+      text-transform: uppercase; margin-bottom: 10px;
+    }
+
+    .sc-name {
+      font-size: 15px; font-weight: 800;
+      color: #fff; line-height: 1.2; margin-bottom: 8px;
+    }
+
+    .sc-teacher {
+      font-size: 11px; font-weight: 500;
+      color: rgba(255,255,255,0.4);
+    }
+
+    .sc-classes {
+      position: absolute; bottom: 14px; right: 16px;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 42px; color: rgba(255,255,255,0.06);
+    }
+
+    /* ══════════════════ FOOTER ══════════════════ */
+    .footer {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 32px 52px 0;
+      border-top: 1px solid var(--border);
+      margin-top: 40px;
+      animation: fadeUp 0.8s ease 0.5s both;
+    }
+
+    .footer-left {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px; color: var(--muted); letter-spacing: 0.1em;
+    }
+
+    .footer-right {
+      display: flex; gap: 6px;
+    }
+
+    .footer-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+    }
+
+    /* ══════════════════ SCROLL REVEAL ══════════════════ */
+    .reveal {
+      opacity: 0; transform: translateY(24px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  </style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<header>
+  <div class="header-inner">
+    <div class="header-left">
+      <div class="header-eyebrow">Air University Islamabad · E-9 Campus</div>
+      <div class="header-title">WEEKLY<br><span>TIMETABLE</span></div>
+      <div class="header-meta">
+        <div class="meta-chip">
+          <div class="dot" style="background:var(--lime)"></div>
+          BS Computer Science
+        </div>
+        <div class="meta-chip">
+          <div class="dot" style="background:var(--isl)"></div>
+          Semester 6
+        </div>
+        <div class="meta-chip">
+          <div class="dot" style="background:var(--dbms)"></div>
+          Academic Year Fall-26
+        </div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-swatch" style="background:var(--toa)"></div><span class="legend-text">TOA</span></div>
+      <div class="legend-item"><div class="legend-swatch" style="background:var(--dbms)"></div><span class="legend-text">DBMS</span></div>
+      <div class="legend-item"><div class="legend-swatch" style="background:var(--dip)"></div><span class="legend-text">DIP</span></div>
+      <div class="legend-item"><div class="legend-swatch" style="background:var(--vp)"></div><span class="legend-text">VP</span></div>
+      <div class="legend-item"><div class="legend-swatch" style="background:var(--tbw)"></div><span class="legend-text">TBW</span></div>
+      <div class="legend-item"><div class="legend-swatch" style="background:var(--isl)"></div><span class="legend-text">Islamiyat</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- ═══ TIMETABLE ═══ -->
+<div class="table-wrap reveal">
+
+  <!-- DAY STRIP -->
+  <div class="day-strip">
+    <div class="day-cell spacer"></div>
+    <div class="day-cell">
+      <div class="day-name">Monday</div>
+      <div class="day-abbr">MON</div>
+    </div>
+    <div class="day-cell">
+      <div class="day-name">Tuesday</div>
+      <div class="day-abbr">TUE</div>
+    </div>
+    <div class="day-cell">
+      <div class="day-name">Wednesday</div>
+      <div class="day-abbr">WED</div>
+    </div>
+    <div class="day-cell">
+      <div class="day-name">Thursday</div>
+      <div class="day-abbr">THU</div>
+    </div>
+    <div class="day-cell">
+      <div class="day-name">Friday</div>
+      <div class="day-abbr">FRI</div>
+    </div>
+  </div>
+
+  <!-- TIMETABLE GRID -->
+  <div class="timetable">
+
+    <!-- ── 08:00 – 09:00 ── -->
+    <div class="time-label">
+      <div class="time-start">08:00</div>
+      <div class="time-end">09:00</div>
+    </div>
+
+    <!-- MON -->
+    <div class="cell toa">
+      <div>
+        <div class="cell-code">TOA</div>
+        <div class="cell-name">Theory of Automata</div>
+        <div class="cell-teacher">Dr. Fahad</div>
+      </div>
+      <div class="cell-type">Lecture · 203</div>
+      <div class="cell-ghost">TOA</div>
+    </div>
+    <!-- TUE -->
+    <div class="cell-empty"></div>
+    <!-- WED -->
+    <div class="cell dbms">
+      <div>
+        <div class="cell-code">DBMS</div>
+        <div class="cell-name">Database Mgmt Systems</div>
+        <div class="cell-teacher">Ma'am Fizza</div>
+      </div>
+      <div class="cell-type">Lecture · 301</div>
+      <div class="cell-ghost">DB</div>
+    </div>
+    <!-- THU -->
+    <div class="cell-empty"></div>
+    <!-- FRI -->
+    <div class="cell isl">
+      <div>
+        <div class="cell-code">ISL</div>
+        <div class="cell-name">Islamiyat</div>
+        <div class="cell-teacher">Sir Ahmad</div>
+      </div>
+      <div class="cell-type">Lecture · 206</div>
+      <div class="cell-ghost">ISL</div>
+    </div>
+
+    <!-- ── 09:00 – 10:00 ── -->
+    <div class="time-label">
+      <div class="time-start">09:00</div>
+      <div class="time-end">10:00</div>
+    </div>
+
+    <!-- MON -->
+    <div class="cell dip">
+      <div>
+        <div class="cell-code">DIP</div>
+        <div class="cell-name">Digital Image Processing</div>
+        <div class="cell-teacher">Ma'am Faryal</div>
+      </div>
+      <div class="cell-type">Lecture · 204</div>
+      <div class="cell-ghost">DIP</div>
+    </div>
+    <!-- TUE -->
+    <div class="cell toa">
+      <div>
+        <div class="cell-code">TOA</div>
+        <div class="cell-name">Theory of Automata</div>
+        <div class="cell-teacher">Dr. Fahad</div>
+      </div>
+      <div class="cell-type">Lecture · 203</div>
+      <div class="cell-ghost">TOA</div>
+    </div>
+    <!-- WED -->
+    <div class="cell-empty"></div>
+    <!-- THU -->
+    <div class="cell vp">
+      <div>
+        <div class="cell-code">VP</div>
+        <div class="cell-name">Visual Programming</div>
+        <div class="cell-teacher">Sir Obaid</div>
+      </div>
+      <div class="cell-type">Lecture · 102</div>
+      <div class="cell-ghost">VP</div>
+    </div>
+    <!-- FRI -->
+    <div class="cell tbw">
+      <div>
+        <div class="cell-code">TBW</div>
+        <div class="cell-name">Technical & Bus. Writing</div>
+        <div class="cell-teacher">Sir Nawaz</div>
+      </div>
+      <div class="cell-type">Lecture · 405</div>
+      <div class="cell-ghost">TBW</div>
+    </div>
+
+    <!-- ── 10:00 – 11:00 ── -->
+    <div class="time-label">
+      <div class="time-start">10:00</div>
+      <div class="time-end">11:00</div>
+    </div>
+
+    <!-- MON -->
+    <div class="cell-empty"></div>
+    <!-- TUE -->
+    <div class="cell vp">
+      <div>
+        <div class="cell-code">VP</div>
+        <div class="cell-name">Visual Programming</div>
+        <div class="cell-teacher">Sir Obaid</div>
+      </div>
+      <div class="cell-type">Lecture · 202</div>
+      <div class="cell-ghost">VP</div>
+    </div>
+    <!-- WED -->
+    <div class="cell toa">
+      <div>
+        <div class="cell-code">TOA</div>
+        <div class="cell-name">Theory of Automata</div>
+        <div class="cell-teacher">Dr. Fahad</div>
+      </div>
+      <div class="cell-type">Lecture · 303</div>
+      <div class="cell-ghost">TOA</div>
+    </div>
+    <!-- THU -->
+    <div class="cell dbms">
+      <div>
+        <div class="cell-code">DBMS</div>
+        <div class="cell-name">Database Mgmt Systems</div>
+        <div class="cell-teacher">Ma'am Fizza</div>
+      </div>
+      <div class="cell-type">Lecture · 301</div>
+      <div class="cell-ghost">DB</div>
+    </div>
+    <!-- FRI -->
+    <div class="cell-empty"></div>
+
+    <!-- ── BREAK ── -->
+    <div class="break-row">
+      <span style="font-size:14px;">☕</span>
+      <span class="break-label">11:00 — 11:20 &nbsp;·&nbsp; Short Break</span>
+    </div>
+
+    <!-- ── 11:20 – 12:20 ── -->
+    <div class="time-label">
+      <div class="time-start">11:20</div>
+      <div class="time-end">12:20</div>
+    </div>
+
+    <!-- MON -->
+    <div class="cell tbw">
+      <div>
+        <div class="cell-code">TBW</div>
+        <div class="cell-name">Technical & Bus. Writing</div>
+        <div class="cell-teacher">Sir Nawaz</div>
+      </div>
+      <div class="cell-type">Lecture · 201</div>
+      <div class="cell-ghost">TBW</div>
+    </div>
+    <!-- TUE -->
+    <div class="cell dbms">
+      <div>
+        <div class="cell-code">DBMS Lab</div>
+        <div class="cell-name">Database Mgmt Lab</div>
+        <div class="cell-teacher">Ma'am Fizza</div>
+      </div>
+      <div class="cell-type">Lab · CS-Lab 1</div>
+      <div class="cell-ghost">DB</div>
+    </div>
+    <!-- WED -->
+    <div class="cell dip">
+      <div>
+        <div class="cell-code">DIP</div>
+        <div class="cell-name">Digital Image Processing</div>
+        <div class="cell-teacher">Ma'am Faryal</div>
+      </div>
+      <div class="cell-type">Lecture · 404</div>
+      <div class="cell-ghost">DIP</div>
+    </div>
+    <!-- THU -->
+    <div class="cell-empty"></div>
+    <!-- FRI -->
+    <div class="cell vp">
+      <div>
+        <div class="cell-code">VP Lab</div>
+        <div class="cell-name">Visual Programming Lab</div>
+        <div class="cell-teacher">Sir Obaid</div>
+      </div>
+      <div class="cell-type">Lab · CS-Lab 2</div>
+      <div class="cell-ghost">VP</div>
+    </div>
+
+    <!-- ── 12:20 – 01:20 ── -->
+    <div class="time-label">
+      <div class="time-start">12:20</div>
+      <div class="time-end">01:20</div>
+    </div>
+
+    <!-- MON -->
+    <div class="cell isl">
+      <div>
+        <div class="cell-code">ISL</div>
+        <div class="cell-name">Islamiyat</div>
+        <div class="cell-teacher">Sir Ahmad</div>
+      </div>
+      <div class="cell-type">Lecture · 206</div>
+      <div class="cell-ghost">ISL</div>
+    </div>
+    <!-- TUE -->
+    <div class="cell dbms">
+      <div>
+        <div class="cell-code">DBMS Lab</div>
+        <div class="cell-name">Database Mgmt Lab</div>
+        <div class="cell-teacher">Ma'am Fizza</div>
+      </div>
+      <div class="cell-type">Lab · CS-Lab 1</div>
+      <div class="cell-ghost">DB</div>
+    </div>
+    <!-- WED -->
+    <div class="cell tbw">
+      <div>
+        <div class="cell-code">TBW</div>
+        <div class="cell-name">Technical & Bus. Writing</div>
+        <div class="cell-teacher">Sir Nawaz</div>
+      </div>
+      <div class="cell-type">Lecture · 305</div>
+      <div class="cell-ghost">TBW</div>
+    </div>
+    <!-- THU -->
+    <div class="cell dip">
+      <div>
+        <div class="cell-code">DIP Lab</div>
+        <div class="cell-name">Digital Image Processing Lab</div>
+        <div class="cell-teacher">Ma'am Faryal</div>
+      </div>
+      <div class="cell-type">Lab · CS-Lab 3</div>
+      <div class="cell-ghost">DIP</div>
+    </div>
+    <!-- FRI -->
+    <div class="cell vp">
+      <div>
+        <div class="cell-code">VP Lab</div>
+        <div class="cell-name">Visual Programming Lab</div>
+        <div class="cell-teacher">Sir Obaid</div>
+      </div>
+      <div class="cell-type">Lab · CS-Lab 2</div>
+      <div class="cell-ghost">VP</div>
+    </div>
+
+    <!-- ── PRAYER / LUNCH BREAK ── -->
+    <div class="break-row">
+      <span style="font-size:14px;">🕌</span>
+      <span class="break-label">01:20 — 02:20 &nbsp;·&nbsp; Prayer & Lunch Break</span>
+    </div>
+
+    <!-- ── 02:20 – 03:20 ── -->
+    <div class="time-label">
+      <div class="time-start">02:20</div>
+      <div class="time-end">03:20</div>
+    </div>
+
+    <!-- MON -->
+    <div class="cell-empty"></div>
+    <!-- TUE -->
+    <div class="cell-empty"></div>
+    <!-- WED -->
+    <div class="cell isl">
+      <div>
+        <div class="cell-code">ISL</div>
+        <div class="cell-name">Islamiyat</div>
+        <div class="cell-teacher">Sir Ahmad</div>
+      </div>
+      <div class="cell-type">Lecture · 206</div>
+      <div class="cell-ghost">ISL</div>
+    </div>
+    <!-- THU -->
+    <div class="cell dip">
+      <div>
+        <div class="cell-code">DIP Lab</div>
+        <div class="cell-name">Digital Image Processing Lab</div>
+        <div class="cell-teacher">Ma'am Faryal</div>
+      </div>
+      <div class="cell-type">Lab · CS-Lab 3</div>
+      <div class="cell-ghost">DIP</div>
+    </div>
+    <!-- FRI -->
+    <div class="cell-empty"></div>
+
+  </div>
+</div>
+
+<!-- ═══ SUMMARY CARDS ═══ -->
+<div class="summary reveal">
+
+  <div class="summary-card toa" style="border-top: 3px solid var(--toa);">
+    <div class="sc-code" style="color:var(--toa)">TOA</div>
+    <div class="sc-name">Theory of Automata</div>
+    <div class="sc-teacher">Dr. Fahad</div>
+    <div class="sc-classes">3</div>
+  </div>
+
+  <div class="summary-card dbms" style="border-top: 3px solid var(--dbms);">
+    <div class="sc-code" style="color:var(--dbms)">DBMS</div>
+    <div class="sc-name">Database Mgmt Systems</div>
+    <div class="sc-teacher">Ma'am Fizza</div>
+    <div class="sc-classes">4</div>
+  </div>
+
+  <div class="summary-card dip" style="border-top: 3px solid var(--dip);">
+    <div class="sc-code" style="color:var(--dip)">DIP</div>
+    <div class="sc-name">Digital Image Processing</div>
+    <div class="sc-teacher">Ma'am Faryal</div>
+    <div class="sc-classes">4</div>
+  </div>
+
+  <div class="summary-card vp" style="border-top: 3px solid var(--vp);">
+    <div class="sc-code" style="color:var(--vp)">VP</div>
+    <div class="sc-name">Visual Programming</div>
+    <div class="sc-teacher">Sir Obaid</div>
+    <div class="sc-classes">4</div>
+  </div>
+
+  <div class="summary-card tbw" style="border-top: 3px solid var(--tbw);">
+    <div class="sc-code" style="color:var(--tbw)">TBW</div>
+    <div class="sc-name">Tech. & Business Writing</div>
+    <div class="sc-teacher">Sir Nawaz</div>
+    <div class="sc-classes">3</div>
+  </div>
+
+  <div class="summary-card isl" style="border-top: 3px solid var(--isl);">
+    <div class="sc-code" style="color:var(--isl)">ISL</div>
+    <div class="sc-name">Islamiyat</div>
+    <div class="sc-teacher">Sir Ahmad</div>
+    <div class="sc-classes">3</div>
+  </div>
+
+</div>
+
+<!-- ═══ FOOTER ═══ -->
+<div class="footer reveal">
+  <div class="footer-left">
+    BS CS · Semester 6 · Air University Islamabad · Fall-26 &nbsp;·&nbsp; Classes Schedule
+  </div>
+  <div class="footer-right">
+    <div class="footer-dot" style="background:var(--toa)"></div>
+    <div class="footer-dot" style="background:var(--dbms)"></div>
+    <div class="footer-dot" style="background:var(--dip)"></div>
+    <div class="footer-dot" style="background:var(--vp)"></div>
+    <div class="footer-dot" style="background:var(--tbw)"></div>
+    <div class="footer-dot" style="background:var(--isl)"></div>
+  </div>
+</div>
+
+<script>
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.08 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>
